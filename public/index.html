@@ -179,7 +179,7 @@ document.getElementById('copyTon').addEventListener('click',async()=>{const t=do
    const lang=language.value;
    generate.disabled=true; generate.textContent=messages[lang].loading; status.textContent=messages[lang].waiting; result.classList.remove('show'); share.classList.remove('show');
    try{
-     const response=await fetch('/api/oracle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:document.getElementById('oracle-topic').value,name:document.getElementById('oracle-name').value.trim(),language:lang})});
+     const response=await fetch('https://three922-nft-oracle.onrender.com/api/oracle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:document.getElementById('oracle-topic').value,name:document.getElementById('oracle-name').value.trim(),language:lang})});
      const data=await response.json();
      if(!response.ok) throw new Error(data.error||messages[lang].error);
      lastProphecy=data.prophecy; output.textContent=lastProphecy; result.classList.add('show'); share.classList.add('show'); status.textContent=messages[lang].ready;

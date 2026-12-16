@@ -94,3 +94,137 @@ app.post('/api/oracle', async (req, res) => {
 });
 
 app.listen(port, () => console.log(`NFT Oracle server listening on ${port}`));
+// Telegram bot integration
+const telegramToken = process.env.BOT_TOKEN;
+
+if (telegramToken) {
+  const tgUrl = `https://api.telegram.org/bot${telegramToken}`;
+  let tgOffset = 0;
+  const tgLanguages = new Map();
+
+  const tgTopics = [
+    'NFT collections and collecting',
+    'TON ecosystem',
+    'Telegram Gifts and digital collectibles',
+    'Web3 community and creator journey'
+  ];
+
+  async function tgCall(method, body = {}) {
+    const response = await fetch(`${tgUrl}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await response.json();
+    if (!data.ok) throw new Error(data.description || 'Telegram API error');
+    return data.result;
+  }
+
+  async function tgSend(chatId, text, replyMarkup) {
+    return tgCall('sendMessage', {
+      chat_id: chatId,
+      text,
+      ...(replyMarkup ? { reply_markup: replyMarkup } : {})
+    });
+  }
+
+  async function handleTelegramUpdate(update) {
+    if (update.message) {
+      const chatId = update.message.chat.id;
+      const message = (update.message.text || '').trim();
+
+      if (message === '/start') {
+        return tgSend(chatId, 'Welcome to NFT Oracle! Choose your language / Выберите язык:', {
+          inline_keyboard: [[
+            { text: '🇬🇧 English', callback_data: 'lang|en' },
+            { text: '🇷🇺 Русский', callback_data: 'lang|ru' }
+          ]]
+        });
+      }
+
+      return tgSend(chatId, 'Send /start to begin your prediction.');
+    }
+
+    if (update.callback_query) {
+      const query = update.callback_query;
+      const chatId = query.message.chat.id;
+      await tgCall('answerCallbackQuery', { callback_query_id: query.id });
+
+      const [action, value] = query.data.split('|');
+
+      if (action === 'lang') {
+        tgLanguages.set(chatId, value);
+        const labels = value === 'ru'
+          ? ['NFT коллекции', 'Экосистема TON', 'Подарки Telegram', 'Сообщество Web3']
+          : ['NFT collections', 'TON ecosystem', 'Telegram Gifts', 'Web3 community'];
+
+        return tgSend(chatId,
+          value === 'ru' ? 'Выбери тему предсказания:' : 'Choose your prophecy topic:',
+          {
+            inline_keyboard: labels.map((label, index) => [{
+              text: label,
+              callback_data: `topic|${index}`
+            }])
+          }
+        );
+      }
+
+      if (action === 'topic') {
+        const index = Number(value);
+        if (!Number.isInteger(index) || !tgTopics[index]) return;
+
+        const language = tgLanguages.get(chatId) || 'en';
+
+        await tgSend(chatId, language === 'ru'
+          ? '🔮 Oracle готовит твоё предсказание...'
+          : '🔮 The Oracle is preparing your prophecy...');
+
+        try {
+          const response = await fetch(`http://127.0.0.1:${port}/api/oracle`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              topic: tgTopics[index],
+              language
+            })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || 'Oracle error');
+          }
+
+          await tgSend(chatId, `🔮 ${data.prophecy}`);
+        } catch (error) {
+          console.error('Oracle Telegram request failed:', error.message);
+          await tgSend(chatId, language === 'ru'
+            ? 'Не удалось получить предсказание. Попробуй немного позже.'
+            : 'Could not get a prophecy. Please try again later.');
+        }
+      }
+    }
+  }
+
+  async function telegramPolling() {
+    while (true) {
+      try {
+        const updates = await tgCall('getUpdates', {
+          offset: tgOffset,
+          timeout: 25,
+          allowed_updates: ['message', 'callback_query']
+        });
+
+        for (const update of updates) {
+          tgOffset = update.update_id + 1;
+          await handleTelegramUpdate(update);
+        }
+      } catch (error) {
+        console.error('Telegram polling error:', error.message);
+        await new Promise(resolve => setTimeout(resolve, 5000));
+      }
+    }
+  }
+
+  telegramPolling();
+}

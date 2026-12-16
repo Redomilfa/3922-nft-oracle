@@ -13,7 +13,9 @@ body{font-family:Manrope,Arial,sans-serif;overflow-x:hidden}
 .scene{position:relative;min-height:100svh;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 12%,rgba(111,39,9,.34),transparent 42%),radial-gradient(ellipse at 50% 100%,rgba(255,83,17,.15),transparent 52%),#030201}
 .scene:before,.scene:after{content:"";position:fixed;pointer-events:none;z-index:-1;inset:auto -15% -22%;height:48vh;filter:blur(35px);opacity:.38;background:radial-gradient(ellipse at 50% 100%,rgba(255,69,12,.55),rgba(176,48,8,.22) 35%,transparent 70%);animation:heat 3.2s ease-in-out infinite alternate}
 .scene:after{opacity:.22;transform:scaleX(.72);animation-delay:-1.6s}
-#embers{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#embers{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;mix-blend-mode:screen}
+.scene{isolation:isolate}
+main{z-index:2}
 main{position:relative;z-index:1;width:min(100% - 32px,720px);margin:auto;padding:28px 0 52px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px}
 .brand{color:#ffd08a;text-decoration:none;font:500 13px Oswald,sans-serif;letter-spacing:3px}
@@ -89,11 +91,38 @@ select:focus,input:focus{border-color:#ffd08a;box-shadow:0 0 0 3px rgba(255,129,
 </div>
 <script>
 (()=>{
-const canvas=document.getElementById('embers'),ctx=canvas.getContext('2d');let w=0,h=0,particles=[];
-function resize(){const d=Math.min(devicePixelRatio||1,2);w=canvas.width=innerWidth*d;h=canvas.height=innerHeight*d;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'}
-function spark(){const d=Math.min(devicePixelRatio||1,2);return{x:Math.random()*w,y:h+8,vx:(Math.random()-.5)*.6*d,vy:-(.6+Math.random()*1.7)*d,r:(.6+Math.random()*1.8)*d,a:.4+Math.random()*.6,life:100+Math.random()*170}}
-function draw(){ctx.clearRect(0,0,w,h);while(particles.length<85)particles.push(spark());for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.a-=.0028;p.life--;ctx.beginPath();ctx.fillStyle='rgba(255,'+(115+Math.random()*95|0)+','+(22+Math.random()*38|0)+','+Math.max(0,p.a)+')';ctx.shadowBlur=12;ctx.shadowColor='#ff641d';ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();if(p.life<=0||p.y<0||p.a<=0)particles[i]=spark()}requestAnimationFrame(draw)}
-resize();addEventListener('resize',resize);draw();
+const canvas=document.getElementById('embers'),ctx=canvas.getContext('2d');
+let w=0,h=0,dpr=1,particles=[];
+function resize(){
+ dpr=Math.min(window.devicePixelRatio||1,2);
+ w=window.innerWidth;h=window.innerHeight;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ canvas.style.width=w+'px';canvas.style.height=h+'px';
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function spark(initial=false){
+ const size=.65+Math.random()*2.1;
+ return{x:Math.random()*w,y:initial?Math.random()*h:h+Math.random()*45,
+  vx:(Math.random()-.5)*.8,vy:-(.45+Math.random()*1.55),
+  r:size,a:.35+Math.random()*.65,life:100+Math.random()*190,
+  flicker:Math.random()*Math.PI*2,trail:3+Math.random()*9};
+}
+function draw(){
+ ctx.clearRect(0,0,w,h);
+ while(particles.length<125)particles.push(spark(true));
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.life--;p.flicker+=.13;p.a-=.0021;
+  const alpha=Math.max(0,p.a*(.72+.28*Math.sin(p.flicker)));
+  ctx.beginPath();ctx.moveTo(p.x,p.y);
+  ctx.lineTo(p.x-p.vx*p.trail,p.y-p.vy*p.trail);
+  ctx.strokeStyle='rgba(255,111,25,'+(alpha*.45)+')';ctx.lineWidth=p.r;ctx.shadowBlur=10;ctx.shadowColor='#ff641d';ctx.stroke();
+  ctx.beginPath();ctx.fillStyle='rgba(255,'+(125+Math.random()*100|0)+','+(18+Math.random()*35|0)+','+alpha+')';
+  ctx.shadowBlur=14;ctx.shadowColor='#ff641d';ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+  if(p.life<=0||p.y<-12||p.a<=0)particles[i]=spark();
+ }
+ requestAnimationFrame(draw);
+}
+resize();window.addEventListener('resize',resize,{passive:true});draw();
 const language=document.getElementById('oracle-language'),generate=document.getElementById('oracle-generate'),status=document.getElementById('oracle-status'),result=document.getElementById('oracle-result'),output=document.getElementById('oracle-text'),share=document.getElementById('oracle-share'),nameInput=document.getElementById('oracle-name');
 let lastProphecy='';
 const messages={en:{loading:'✧ THE FIRE IS REVEALING… ✧',waiting:'The embers are gathering…',ready:'A new prophecy has been revealed.',error:'The oracle cannot answer right now. Please try again.',copied:'COPIED ✦',copyFallback:'SELECT AND COPY THE PROPHECY',copy:'COPY MY PROPHECY ↗',button:'✧ REVEAL MY PROPHECY ✧'},ru:{loading:'✧ ОГОНЬ ОТКРЫВАЕТ ТАЙНУ… ✧',waiting:'Искры собираются в послание…',ready:'Новое предсказание открыто.',error:'Оракул пока не может ответить. Попробуй ещё раз.',copied:'СКОПИРОВАНО ✦',copyFallback:'ВЫДЕЛИ И СКОПИРУЙ ПРЕДСКАЗАНИЕ',copy:'СКОПИРОВАТЬ ПРЕДСКАЗАНИЕ ↗',button:'✧ ОТКРЫТЬ МОЁ ПРЕДСКАЗАНИЕ ✧'}};

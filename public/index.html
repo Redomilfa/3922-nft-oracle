@@ -95,6 +95,7 @@ document.getElementById('copyTon').addEventListener('click',async()=>{const t=do
 </script>
 
 <section id="nft-oracle" aria-labelledby="oracle-title">
+<canvas id="oracle-embers" aria-hidden="true"></canvas>
 <style>
 #nft-oracle{--gold:#ffd08a;position:relative;padding:76px 20px 90px;background:radial-gradient(ellipse at 50% 0%,rgba(111,39,9,.42) 0%,rgba(30,12,5,.96) 44%,#030201 100%);color:#fff;text-align:center;border-top:1px solid rgba(255,154,70,.3);font-family:Manrope,Arial,sans-serif;overflow:hidden}
 #nft-oracle:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 5%,rgba(255,104,28,.13),transparent 42%),radial-gradient(ellipse at 50% 100%,rgba(255,74,14,.12),transparent 55%)}
@@ -156,6 +157,35 @@ document.getElementById('copyTon').addEventListener('click',async()=>{const t=do
 @media(max-width:520px){
   #nft-oracle .oracle-language-row{margin-bottom:34px}
   #nft-oracle #oracle-language{min-width:132px}
+}
+
+/* Seamless fire-and-embers bridge between the two sections */
+.scene{overflow:visible!important}
+#nft-oracle{
+  position:relative;
+  z-index:4;
+  margin-top:-86px!important;
+  padding-top:150px!important;
+  border:0!important;
+  background:
+    linear-gradient(180deg,rgba(3,2,1,0) 0%,rgba(17,7,3,.22) 28%,rgba(24,9,3,.82) 62%,#030201 100%),
+    radial-gradient(ellipse at 50% 25%,rgba(111,39,9,.42),transparent 62%),
+    #030201;
+}
+#nft-oracle:before{z-index:0;background:linear-gradient(180deg,transparent 0%,rgba(255,92,20,.08) 30%,rgba(255,74,14,.12) 100%)}
+#nft-oracle .oracle-wrap{z-index:2}
+#oracle-embers{
+  position:absolute;
+  z-index:1;
+  top:-72px;
+  left:0;
+  width:100%;
+  height:180px;
+  pointer-events:none;
+}
+@media(max-width:520px){
+  #nft-oracle{margin-top:-72px!important;padding-top:132px!important}
+  #oracle-embers{top:-66px;height:165px}
 }
 </style>
 <div class="oracle-wrap">
@@ -224,6 +254,39 @@ document.getElementById('copyTon').addEventListener('click',async()=>{const t=do
    finally{generate.disabled=false;generate.textContent=document.querySelector('#nft-oracle .oracle-button').dataset[lang];}
  });
  share.addEventListener('click',async()=>{const lang=language.value;try{await navigator.clipboard.writeText(lastProphecy);share.textContent=messages[lang].copied;}catch(e){share.textContent=messages[lang].copyFallback;}setTimeout(()=>share.textContent=messages[language.value].copy,1800);});
+})();
+</script>
+<script>
+(()=>{
+ const canvas=document.getElementById('oracle-embers');
+ if(!canvas) return;
+ const ctx=canvas.getContext('2d');
+ let w=0,h=0,dpr=1,embers=[];
+ function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  const rect=canvas.getBoundingClientRect();
+  w=Math.max(1,rect.width);h=Math.max(1,rect.height);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+ }
+ function makeEmber(initial){
+  return{x:Math.random()*w,y:initial?Math.random()*h:h+Math.random()*24,
+   vx:(Math.random()-.5)*.55,vy:-(.45+Math.random()*1.25),
+   r:.6+Math.random()*1.8,a:.35+Math.random()*.6,life:100+Math.random()*130};
+ }
+ function frame(){
+  ctx.clearRect(0,0,w,h);
+  while(embers.length<65) embers.push(makeEmber(true));
+  for(let i=embers.length-1;i>=0;i--){
+   const e=embers[i];e.x+=e.vx;e.y+=e.vy;e.life--;e.a-=.0028;
+   ctx.beginPath();
+   ctx.fillStyle='rgba(255,'+(112+Math.random()*105|0)+','+(18+Math.random()*34|0)+','+Math.max(0,e.a)+')';
+   ctx.shadowBlur=10;ctx.shadowColor='#ff641d';ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();
+   if(e.life<=0||e.y<-5||e.a<=0) embers[i]=makeEmber(false);
+  }
+  requestAnimationFrame(frame);
+ }
+ resize();window.addEventListener('resize',resize,{passive:true});frame();
 })();
 </script>
 </section>

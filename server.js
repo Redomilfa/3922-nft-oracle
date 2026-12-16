@@ -53,7 +53,7 @@ async function generateProphecy({ topic, name = '', language = 'en' }) {
 
   const outputLanguage = language === 'ru' ? 'Russian' : 'English';
 
-  const prompt = `Create one original, entertaining, mystical Web3-themed prophecy. Topic: ${safeTopic}. Optional alias: ${safeName || 'not provided'}. Write 45-75 words in ${outputLanguage}, with vivid but friendly oracle style. Do not claim to know the future, promise profits, give buy/sell instructions, or present market speculation as fact. Make clear through tone that this is playful entertainment.`;
+  const prompt = `Write one short, clear, easy-to-understand Web3-themed playful prophecy in ${outputLanguage}. Topic: ${safeTopic}. Optional alias: ${safeName || 'not provided'}. Keep it to 25-40 words. Use simple everyday language and concrete ideas. Give exactly one main prediction and one brief practical, positive piece of advice. Avoid long introductions, complicated metaphors, vague mystical phrases, lists, and repetition. Do not claim to know the future, promise profits, give buy/sell instructions, or present market speculation as fact. This is entertainment, not a factual forecast.`;
 
   const apiResponse = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -64,7 +64,7 @@ async function generateProphecy({ topic, name = '', language = 'en' }) {
     body: JSON.stringify({
       model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
       input: prompt,
-      max_output_tokens: 180
+      max_output_tokens: 110
     })
   });
 

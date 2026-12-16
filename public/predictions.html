@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#030201">
+<title>REDOMILFA — Fire Oracle</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Oswald:wght@400;500;600&display=swap');
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#030201;color:#fff}
+body{font-family:Manrope,Arial,sans-serif;overflow-x:hidden}
+.scene{position:relative;min-height:100svh;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 12%,rgba(111,39,9,.34),transparent 42%),radial-gradient(ellipse at 50% 100%,rgba(255,83,17,.15),transparent 52%),#030201}
+.scene:before,.scene:after{content:"";position:fixed;pointer-events:none;z-index:-1;inset:auto -15% -22%;height:48vh;filter:blur(35px);opacity:.38;background:radial-gradient(ellipse at 50% 100%,rgba(255,69,12,.55),rgba(176,48,8,.22) 35%,transparent 70%);animation:heat 3.2s ease-in-out infinite alternate}
+.scene:after{opacity:.22;transform:scaleX(.72);animation-delay:-1.6s}
+#embers{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main{position:relative;z-index:1;width:min(100% - 32px,720px);margin:auto;padding:28px 0 52px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px}
+.brand{color:#ffd08a;text-decoration:none;font:500 13px Oswald,sans-serif;letter-spacing:3px}
+.back{color:#e7b98d;text-decoration:none;font-size:12px;border:1px solid rgba(255,154,70,.45);padding:9px 13px;border-radius:20px;background:rgba(35,12,5,.55)}
+header{text-align:center;margin-bottom:28px}
+.kicker{margin:0 0 10px;color:#ffd28a;font:400 11px Oswald,sans-serif;letter-spacing:6px;text-transform:uppercase}
+h1{margin:0;color:#fff0d1;font:500 clamp(42px,10vw,66px)/.98 Oswald,sans-serif;letter-spacing:3px;text-shadow:0 0 26px rgba(255,105,30,.4)}
+.lead{max-width:510px;margin:15px auto 0;color:#f2c18a;font-size:13px;line-height:1.75}
+.language-row{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:0 0 14px}
+label{display:block;color:#ffd08a;font:500 11px Oswald,sans-serif;letter-spacing:2px;margin:0 0 9px}
+select,input{width:100%;padding:14px 15px;border:1px solid rgba(255,154,70,.45);border-radius:11px;background:#100805;color:#fff;font:14px Manrope,Arial;margin-bottom:19px;outline:none}
+select:focus,input:focus{border-color:#ffd08a;box-shadow:0 0 0 3px rgba(255,129,42,.12)}
+.language-row label{margin:0;color:#e7b98d}
+.language-row select{width:auto;min-width:118px;margin:0;padding:9px 30px 9px 12px}
+.panel{position:relative;padding:clamp(20px,5vw,30px);border:1px solid rgba(255,154,70,.55);border-radius:23px;background:linear-gradient(145deg,rgba(49,20,8,.92),rgba(12,7,5,.96) 58%,rgba(40,13,5,.92));box-shadow:0 20px 70px #000b,inset 0 0 34px rgba(255,103,30,.12),0 0 28px rgba(255,91,25,.12);overflow:hidden}
+.panel:before{content:"";position:absolute;inset:-3px;border-radius:inherit;padding:2px;background:conic-gradient(from 0deg,transparent 0 12%,#ffb347 18%,#ff4a12 26%,transparent 34% 48%,#ffb347 56%,#ff5a16 66%,transparent 75% 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:blur(5px);opacity:.75;animation:flame 7s linear infinite;pointer-events:none}
+.panel:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(110deg,transparent 20%,rgba(255,198,119,.08),transparent 75%);transform:translateX(-100%);animation:sheen 6s ease-in-out infinite}
+.panel>*{position:relative;z-index:1}
+.oracle-button{width:100%;border:1px solid #ffd08a;border-radius:12px;padding:16px 18px;background:linear-gradient(100deg,#6e210b,#a83b12 48%,#9c652c);color:#fff8e9;font:600 13px Oswald,sans-serif;letter-spacing:2px;cursor:pointer;box-shadow:0 0 22px rgba(255,91,25,.22);transition:filter .2s,transform .2s}
+.oracle-button:hover{filter:brightness(1.2);transform:translateY(-2px)}
+.oracle-button:disabled{opacity:.55;cursor:wait;transform:none}
+.status{min-height:22px;margin:13px 0 0;color:#ffd08a;font-size:12px;text-align:center}
+.result-wrap{display:none;position:relative;margin-top:25px;padding:3px;border-radius:18px;background:linear-gradient(135deg,#ffcf78,#ff641d 28%,#70200b 48%,#ff9b35 72%,#ffcf78);box-shadow:0 0 14px rgba(255,91,25,.55),0 0 34px rgba(255,91,25,.24);animation:fireGlow 1.8s ease-in-out infinite alternate}
+.result-wrap.show{display:block}
+.result{position:relative;padding:24px 21px;border-radius:15px;background:radial-gradient(ellipse at 50% 0%,rgba(111,38,9,.42),transparent 65%),#080503;color:#fff0dc;line-height:1.85;white-space:pre-wrap;overflow:hidden}
+.result:before{content:"";position:absolute;inset:auto 8% -18px;height:34px;background:rgba(255,86,20,.4);filter:blur(22px);pointer-events:none}
+.result strong{display:block;color:#ffd08a;font:500 12px Oswald,sans-serif;letter-spacing:3px;margin-bottom:11px}
+.result span{position:relative;z-index:1}
+.share{display:none;margin-top:13px;background:rgba(36,13,5,.8);border:1px solid rgba(255,154,70,.65);border-radius:10px;padding:11px 15px;color:#ffd9a2;cursor:pointer;font:500 11px Oswald,sans-serif;letter-spacing:2px}
+.share.show{display:inline-block}
+.note{text-align:center;font-size:11px;color:#b99679;margin:17px 0 0;line-height:1.6}
+.foot{text-align:center;margin:25px 0 0;color:#bd8350;font:400 10px Oswald,sans-serif;letter-spacing:4px}
+@keyframes heat{from{transform:translateY(0) scaleX(.95);opacity:.24}to{transform:translateY(-14px) scaleX(1.08);opacity:.5}}
+@keyframes flame{to{transform:rotate(360deg)}}
+@keyframes fireGlow{from{filter:brightness(.92)}to{filter:brightness(1.18)}}
+@keyframes sheen{0%,68%{transform:translateX(-100%)}90%,100%{transform:translateX(100%)}}
+@media(max-width:520px){main{padding-top:20px}.top{margin-bottom:40px}.panel{padding:20px}.result{padding:21px 17px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="scene">
+<canvas id="embers" aria-hidden="true"></canvas>
+<main>
+<nav class="top"><a class="brand" href="/">REDOMILFA</a><a class="back" href="/">← MAIN PAGE</a></nav>
+<header>
+<p class="kicker">A new legend begins</p>
+<h1>FIRE ORACLE</h1>
+<p class="lead" data-en="Ask the digital universe. Let the fire reveal a new message for your NFT journey." data-ru="Задай вопрос цифровой вселенной. Пусть огонь откроет новое послание для твоего NFT-пути.">Ask the digital universe. Let the fire reveal a new message for your NFT journey.</p>
+</header>
+<section class="panel" aria-label="Oracle">
+<div class="language-row">
+<label for="oracle-language" data-en="LANGUAGE" data-ru="ЯЗЫК">LANGUAGE</label>
+<select id="oracle-language" aria-label="Language"><option value="en">English</option><option value="ru">Русский</option></select>
+</div>
+<label for="oracle-topic" data-en="CHOOSE YOUR DESTINY" data-ru="ВЫБЕРИ СВОЮ ТЕМУ">CHOOSE YOUR DESTINY</label>
+<select id="oracle-topic">
+<option value="NFT collections and collecting" data-en="NFT COLLECTIONS" data-ru="NFT-КОЛЛЕКЦИИ">NFT COLLECTIONS</option>
+<option value="TON ecosystem" data-en="TON UNIVERSE" data-ru="МИР TON">TON UNIVERSE</option>
+<option value="Telegram Gifts and digital collectibles" data-en="TELEGRAM GIFTS" data-ru="ПОДАРКИ TELEGRAM">TELEGRAM GIFTS</option>
+<option value="Web3 community and creator journey" data-en="WEB3 COMMUNITY" data-ru="WEB3-СООБЩЕСТВО">WEB3 COMMUNITY</option>
+</select>
+<label for="oracle-name" data-en="YOUR NAME OR ALIAS (OPTIONAL)" data-ru="ТВОЁ ИМЯ ИЛИ ПСЕВДОНИМ (НЕОБЯЗАТЕЛЬНО)">YOUR NAME OR ALIAS (OPTIONAL)</label>
+<input id="oracle-name" maxlength="32" placeholder="The mysterious collector" data-placeholder-en="The mysterious collector" data-placeholder-ru="Таинственный коллекционер" autocomplete="off">
+<button class="oracle-button" id="oracle-generate" type="button" data-en="✧ REVEAL MY PROPHECY ✧" data-ru="✧ ОТКРЫТЬ МОЁ ПРЕДСКАЗАНИЕ ✧">✧ REVEAL MY PROPHECY ✧</button>
+<div class="status" id="oracle-status" role="status" aria-live="polite"></div>
+<div class="result-wrap" id="oracle-result"><div class="result"><strong id="oracle-result-title" data-en="YOUR PROPHECY" data-ru="ТВОЁ ПРЕДСКАЗАНИЕ">YOUR PROPHECY</strong><span id="oracle-text"></span></div></div>
+<button class="share" id="oracle-share" type="button" data-en="COPY MY PROPHECY ↗" data-ru="СКОПИРОВАТЬ ПРЕДСКАЗАНИЕ ↗">COPY MY PROPHECY ↗</button>
+<p class="note" data-en="For entertainment and creative inspiration only. Not financial advice or a prediction of market performance." data-ru="Только для развлечения и творческого вдохновения. Это не финансовая рекомендация и не прогноз доходности NFT.">For entertainment and creative inspiration only. Not financial advice or a prediction of market performance.</p>
+</section>
+<p class="foot">REBORN IN FIRE · 3922.TON</p>
+</main>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('embers'),ctx=canvas.getContext('2d');let w=0,h=0,particles=[];
+function resize(){const d=Math.min(devicePixelRatio||1,2);w=canvas.width=innerWidth*d;h=canvas.height=innerHeight*d;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'}
+function spark(){const d=Math.min(devicePixelRatio||1,2);return{x:Math.random()*w,y:h+8,vx:(Math.random()-.5)*.6*d,vy:-(.6+Math.random()*1.7)*d,r:(.6+Math.random()*1.8)*d,a:.4+Math.random()*.6,life:100+Math.random()*170}}
+function draw(){ctx.clearRect(0,0,w,h);while(particles.length<85)particles.push(spark());for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.a-=.0028;p.life--;ctx.beginPath();ctx.fillStyle='rgba(255,'+(115+Math.random()*95|0)+','+(22+Math.random()*38|0)+','+Math.max(0,p.a)+')';ctx.shadowBlur=12;ctx.shadowColor='#ff641d';ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();if(p.life<=0||p.y<0||p.a<=0)particles[i]=spark()}requestAnimationFrame(draw)}
+resize();addEventListener('resize',resize);draw();
+const language=document.getElementById('oracle-language'),generate=document.getElementById('oracle-generate'),status=document.getElementById('oracle-status'),result=document.getElementById('oracle-result'),output=document.getElementById('oracle-text'),share=document.getElementById('oracle-share'),nameInput=document.getElementById('oracle-name');
+let lastProphecy='';
+const messages={en:{loading:'✧ THE FIRE IS REVEALING… ✧',waiting:'The embers are gathering…',ready:'A new prophecy has been revealed.',error:'The oracle cannot answer right now. Please try again.',copied:'COPIED ✦',copyFallback:'SELECT AND COPY THE PROPHECY',copy:'COPY MY PROPHECY ↗',button:'✧ REVEAL MY PROPHECY ✧'},ru:{loading:'✧ ОГОНЬ ОТКРЫВАЕТ ТАЙНУ… ✧',waiting:'Искры собираются в послание…',ready:'Новое предсказание открыто.',error:'Оракул пока не может ответить. Попробуй ещё раз.',copied:'СКОПИРОВАНО ✦',copyFallback:'ВЫДЕЛИ И СКОПИРУЙ ПРЕДСКАЗАНИЕ',copy:'СКОПИРОВАТЬ ПРЕДСКАЗАНИЕ ↗',button:'✧ ОТКРЫТЬ МОЁ ПРЕДСКАЗАНИЕ ✧'}};
+function setLanguage(lang){document.documentElement.lang=lang;document.querySelectorAll('[data-en][data-ru]').forEach(el=>{el.textContent=el.dataset[lang]});nameInput.placeholder=nameInput.dataset[lang==='ru'?'placeholderRu':'placeholderEn'];generate.textContent=messages[lang].button;share.textContent=messages[lang].copy;language.setAttribute('aria-label',lang==='ru'?'Язык':'Language')}
+language.addEventListener('change',()=>setLanguage(language.value));setLanguage('en');
+generate.addEventListener('click',async()=>{const lang=language.value;generate.disabled=true;generate.textContent=messages[lang].loading;status.textContent=messages[lang].waiting;result.classList.remove('show');share.classList.remove('show');try{const response=await fetch('https://three922-nft-oracle.onrender.com/api/oracle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:document.getElementById('oracle-topic').value,name:nameInput.value.trim(),language:lang})});const data=await response.json();if(!response.ok)throw new Error(data.error||messages[lang].error);lastProphecy=data.prophecy;output.textContent=lastProphecy;result.classList.add('show');share.classList.add('show');status.textContent=messages[lang].ready}catch(error){status.textContent=error.message||messages[lang].error}finally{generate.disabled=false;generate.textContent=messages[lang].button}});
+share.addEventListener('click',async()=>{const lang=language.value;try{await navigator.clipboard.writeText(lastProphecy);share.textContent=messages[lang].copied}catch(e){share.textContent=messages[lang].copyFallback}setTimeout(()=>share.textContent=messages[language.value].copy,1800)});
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,3 @@
-
 import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -30,70 +29,79 @@ app.use('/api/', rateLimit({
   message: { error: 'Please wait a moment before asking the oracle again.' }
 }));
 
+const allowedTopics = new Set([
+  'NFT collections and collecting',
+  'TON ecosystem',
+  'Telegram Gifts and digital collectibles',
+  'Web3 community and creator journey'
+]);
+
+// Shared generator used directly by both the website API and Telegram bot.
+// This avoids an unnecessary HTTP request from the bot back into the same server.
+async function generateProphecy({ topic, name = '', language = 'en' }) {
+  if (!process.env.OPENAI_API_KEY) {
+    throw new Error('Oracle setup is not complete yet.');
+  }
+
+  const safeTopic = allowedTopics.has(topic)
+    ? topic
+    : 'NFT collections and collecting';
+
+  const safeName = typeof name === 'string'
+    ? name.replace(/[<>\u0000-\u001f]/g, '').slice(0, 32)
+    : '';
+
+  const outputLanguage = language === 'ru' ? 'Russian' : 'English';
+
+  const prompt = `Create one original, entertaining, mystical Web3-themed prophecy. Topic: ${safeTopic}. Optional alias: ${safeName || 'not provided'}. Write 45-75 words in ${outputLanguage}, with vivid but friendly oracle style. Do not claim to know the future, promise profits, give buy/sell instructions, or present market speculation as fact. Make clear through tone that this is playful entertainment.`;
+
+  const apiResponse = await fetch('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
+      input: prompt,
+      max_output_tokens: 180
+    })
+  });
+
+  const payload = await apiResponse.json();
+
+  if (!apiResponse.ok) {
+    console.error('OpenAI API error:', payload?.error?.message || apiResponse.status);
+    throw new Error('The oracle could not answer right now. Please try again.');
+  }
+
+  const prophecy = (payload.output || [])
+    .flatMap(item => item.content || [])
+    .filter(part => part.type === 'output_text')
+    .map(part => part.text)
+    .join('\n')
+    .trim();
+
+  if (!prophecy) {
+    throw new Error('The oracle returned an empty prophecy. Please try again.');
+  }
+
+  return prophecy;
+}
+
 app.post('/api/oracle', async (req, res) => {
   try {
-    if (!process.env.OPENAI_API_KEY) {
-      return res.status(503).json({ error: 'Oracle setup is not complete yet.' });
-    }
-
-    const allowed = new Set([
-      'NFT collections and collecting',
-      'TON ecosystem',
-      'Telegram Gifts and digital collectibles',
-      'Web3 community and creator journey'
-    ]);
-
-    const topic = allowed.has(req.body?.topic)
-      ? req.body.topic
-      : 'NFT collections and collecting';
-
-    const name = typeof req.body?.name === 'string'
-      ? req.body.name.replace(/[<>\u0000-\u001f]/g, '').slice(0, 32)
-      : '';
-
-    const language = req.body?.language === 'ru' ? 'Russian' : 'English';
-
-    const prompt = `Create one original, entertaining, mystical Web3-themed prophecy. Topic: ${topic}. Optional alias: ${name || 'not provided'}. Write 45-75 words in ${language}, with vivid but friendly oracle style. Do not claim to know the future, promise profits, give buy/sell instructions, or present market speculation as fact. Make clear through tone that this is playful entertainment.`;
-
-    const apiResponse = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
-        input: prompt,
-        max_output_tokens: 180
-      })
-    });
-
-    const payload = await apiResponse.json();
-
-    if (!apiResponse.ok) {
-      console.error('OpenAI API error:', payload?.error?.message || apiResponse.status);
-      return res.status(502).json({ error: 'The oracle could not answer right now. Please try again.' });
-    }
-
-    const prophecy = (payload.output || [])
-      .flatMap(item => item.content || [])
-      .filter(part => part.type === 'output_text')
-      .map(part => part.text)
-      .join('\n')
-      .trim();
-
-    if (!prophecy) {
-      return res.status(502).json({ error: 'The oracle returned an empty prophecy. Please try again.' });
-    }
-
+    const prophecy = await generateProphecy(req.body || {});
     res.json({ prophecy });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    console.error('Oracle API error:', error.message);
+    const status = error.message === 'Oracle setup is not complete yet.' ? 503 : 502;
+    res.status(status).json({ error: error.message || 'Something went wrong. Please try again.' });
   }
 });
 
 app.listen(port, () => console.log(`NFT Oracle server listening on ${port}`));
+
 // Telegram bot integration
 const telegramToken = process.env.BOT_TOKEN;
 
@@ -180,24 +188,14 @@ if (telegramToken) {
           : '🔮 The Oracle is preparing your prophecy...');
 
         try {
-          const response = await fetch(`http://127.0.0.1:${port}/api/oracle`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              topic: tgTopics[index],
-              language
-            })
+          const prophecy = await generateProphecy({
+            topic: tgTopics[index],
+            language
           });
 
-          const data = await response.json();
-
-          if (!response.ok) {
-            throw new Error(data.error || 'Oracle error');
-          }
-
-          await tgSend(chatId, `🔮 ${data.prophecy}`);
+          await tgSend(chatId, `🔮 ${prophecy}`);
         } catch (error) {
-          console.error('Oracle Telegram request failed:', error.message);
+          console.error('Oracle Telegram generation failed:', error.message);
           await tgSend(chatId, language === 'ru'
             ? 'Не удалось получить предсказание. Попробуй немного позже.'
             : 'Could not get a prophecy. Please try again later.');
